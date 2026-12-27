@@ -37,3 +37,8 @@ mediaflow_proxy/drm/*
 # Unignore specific files
 !mediaflow_proxy/drm/__init__.py
 !mediaflow_proxy/drm/decrypter.py
+
+.git
+.github
+.pytest_cache
+.ruff_cache

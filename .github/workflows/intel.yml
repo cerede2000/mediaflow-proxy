@@ -1,0 +1,43 @@
+name: Intel playback
+on:
+  push:
+    branches: [feat/ffmpeg-vaapi]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: uv sync --frozen --python 3.13
+      - run: .venv/bin/ruff check && .venv/bin/ruff format --check mediaflow_proxy/remuxer/ffmpeg_stream.py mediaflow_proxy/configs.py mediaflow_proxy/main.py mediaflow_proxy/routes/proxy.py tests/test_ffmpeg_stream.py tests/intel_smoke.py
+      - run: .venv/bin/pytest -q tests/test_ffmpeg_stream.py tests/test_security_auth.py tests/test_ssrf_guard.py
+  image:
+    if: github.repository == 'cerede2000/mediaflow-proxy' && github.ref == 'refs/heads/feat/ffmpeg-vaapi'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/cerede2000/mediaflow-proxy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg INSTALL_INTEL_MEDIA_DRIVER=1 -t "$IMAGE:intel-$GITHUB_SHA" .
+      - run: docker run --rm --network none "$IMAGE:intel-$GITHUB_SHA" python -m tests.intel_smoke --cpu
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          docker push "$IMAGE:intel-$GITHUB_SHA"
+          docker tag "$IMAGE:intel-$GITHUB_SHA" "$IMAGE:intel-test"
+          docker push "$IMAGE:intel-test"
