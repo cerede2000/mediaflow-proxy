@@ -1,0 +1,17 @@
+# Merge with the existing Compose file. Keep its credentials and networking.
+services:
+  mediaflow:
+    image: ghcr.io/cerede2000/mediaflow-proxy:intel-test
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    group_add:
+      - "${RENDER_GID:?Set RENDER_GID to the numeric group of renderD128}"
+    environment:
+      LIBVA_DRIVER_NAME: iHD
+      ENABLE_TRANSCODE: "true"
+      TRANSCODE_BACKEND: ffmpeg
+      TRANSCODE_PREFER_GPU: "true"
+      TRANSCODE_VIDEO_BITRATE: 6M
+      FFMPEG_MAX_SESSIONS: "1"
+      FFMPEG_CPU_FALLBACK: "false"
+      FFMPEG_GENERATED_STREAMS: "true"
